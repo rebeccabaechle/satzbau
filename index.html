@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Satzbau – Das Verb an 2. Stelle</title>
+<meta name="claude:search" content="Lernspiel zum deutschen Satzbau: Satzglieder antippen und zu Sätzen ordnen, das orange Verb gehört auf Platz 2, und die passende Verbform im Präsens wählen. Sechs Levels mit Vorlesefunktion, Hilfen nach Fehlern und Sternen. Schlichte, grosse Tasten für iPad und Laptop.">
+<!--
+  Satzbau-App · Verb an 2. Stelle und Verbformen im Präsens
+  - speichert keine Daten (kein localStorage, keine Cookies)
+  - sendet nichts ins Internet (keine Verbindungen im Code)
+  - Vorlesen nur mit Stimmen, die auf dem Gerät installiert sind
+-->
+<style>
+:root{
+  --bg:#f5f3ee; --ink:#1e2b38; --muted:#5b6672; --card:#fff; --line:#d6d0c4; --edge:#b5ad9f;
+  --pri:#22676b; --pri-d:#174a4d; --verb:#b85300; --verb-edge:#f08a1c; --verb-bg:#ffecd6;
+  --subj:#2a5c9a; --subj-bg:#e4edf8; --ok:#2e7d4f; --ok-bg:#e2f2e7; --try-bg:#fff3d9; --star:#e3a21a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:18px}
+html.big{font-size:22px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Verdana,"Verdana Pro",Tahoma,"DejaVu Sans",sans-serif;line-height:1.45;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+.wrap{max-width:980px;margin:0 auto;padding:16px 20px 48px}
+h1{font-size:2.2rem;margin:.2em 0}
+h2{font-size:1.4rem;margin:.2em 0}
+.muted{color:var(--muted)}
+
+/* Knöpfe */
+.btn{min-height:60px;padding:0 24px;border-radius:14px;border:2px solid var(--line);background:#fff;
+  font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 3px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.pri{background:var(--pri);border-color:var(--pri-d);color:#fff;font-weight:bold;box-shadow:0 3px 0 var(--pri-d)}
+.btn.big{min-height:76px;font-size:1.35rem;padding:0 40px}
+.btn.icon{min-width:60px;padding:0 14px;font-size:1.4rem}
+.btn[disabled]{opacity:.35;cursor:default;transform:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row.end{justify-content:flex-end}
+.row.center{justify-content:center}
+
+/* Kopfzeile */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.top .title{flex:1;min-width:180px}
+.top .title b{display:block;font-size:1.15rem}
+.dots{display:flex;gap:6px;font-size:1.3rem;letter-spacing:2px}
+.dots .on{color:var(--star)}
+.dots .off{color:#cfc8ba}
+
+/* Aufgabe */
+.task{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:18px}
+.task p{margin:0;font-size:1.2rem;flex:1}
+
+/* Wortkarten */
+.word{min-height:64px;min-width:64px;padding:8px 20px;font-size:1.55rem;border-radius:12px;background:#fff;
+  border:2px solid var(--edge);box-shadow:0 4px 0 var(--edge);display:inline-flex;align-items:center;justify-content:center;position:relative}
+.word:active{transform:translateY(2px);box-shadow:0 2px 0 var(--edge)}
+.word.ghost{border:2px dashed var(--line);background:transparent;box-shadow:none;color:transparent;cursor:default}
+.word.verb{border-color:var(--verb-edge);background:var(--verb-bg);color:var(--verb);font-weight:bold;box-shadow:0 4px 0 var(--verb-edge)}
+.word.inf{border-style:dashed;font-style:italic}
+.line{min-height:104px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.sl{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sl .num{width:38px;height:38px;border-radius:50%;background:#e7e2d7;font-weight:bold;display:grid;place-items:center}
+.sl.two .num{background:var(--verb-edge);color:#fff}
+.sl .empty{min-width:120px;height:64px;border:2px dashed var(--line);border-radius:12px}
+.sl.two .empty{border-color:var(--verb-edge);background:var(--verb-bg)}
+.sl .lab{font-size:.85rem;min-height:1.2em;color:var(--verb)}
+.pool{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:22px 0 6px}
+.label{font-size:.9rem;color:var(--muted);margin:0 0 6px 4px}
+
+/* Satzteile mit Nummern */
+.glieder{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.gl{display:flex;flex-direction:column;align-items:center;gap:6px}
+.gl .num{width:38px;height:38px;border-radius:50%;background:#e7e2d7;font-weight:bold;display:grid;place-items:center}
+.gl .box{border:2px solid var(--line);border-radius:12px;padding:8px 16px;font-size:1.55rem;background:#fff;display:flex;gap:10px;flex-wrap:wrap;min-height:64px;align-items:center}
+.gl .lab{font-size:.85rem;min-height:1.2em}
+.gl.v .box{border-color:var(--verb-edge);background:var(--verb-bg);color:var(--verb);font-weight:bold}
+.gl.v .num{background:var(--verb-edge);color:#fff}
+.gl.v .lab{color:var(--verb)}
+.gl.s .box{border-color:var(--subj);background:var(--subj-bg);color:var(--subj)}
+.gl.s .lab{color:var(--subj)}
+.gl .box .word{font-size:1.45rem}
+.u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.gap{min-width:150px;border-bottom:4px solid var(--verb-edge);color:var(--verb);text-align:center;padding:0 8px}
+.gap.empty{color:#c9b9b4}
+.infhint{font-size:1rem;color:var(--verb);font-style:italic}
+
+/* Verbformen zur Auswahl */
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:24px 0 6px}
+.choice{min-height:76px;font-size:1.55rem;border-radius:14px;background:#fff;border:2px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+.choice.sel{border-color:var(--pri);background:#e3f0ef;box-shadow:0 4px 0 var(--pri);font-weight:bold}
+
+/* Rückmeldung */
+.fb{margin-top:18px;padding:14px 18px;border-radius:14px;display:flex;gap:14px;align-items:center;font-size:1.15rem}
+.fb .fbt{flex:1}
+.fb.ok{background:var(--ok-bg)}
+.fb.try{background:var(--try-bg)}
+.fb.info{background:var(--subj-bg)}
+table.conj{border-collapse:collapse;margin-top:10px;font-size:1.05rem;background:#fff;border-radius:10px;overflow:hidden}
+table.conj td{padding:6px 16px;border-bottom:1px solid var(--line)}
+table.conj tr:last-child td{border-bottom:none}
+table.conj td:first-child{color:var(--muted)}
+.controls{margin-top:22px}
+
+/* Level-Auswahl */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.tile{display:flex;align-items:center;gap:16px;text-align:left;padding:18px;min-height:110px;border-radius:18px;background:#fff;border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.tile:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.tile .n{flex:none;width:58px;height:58px;border-radius:50%;background:var(--pri);color:#fff;font-size:1.5rem;font-weight:bold;display:grid;place-items:center}
+.tile .t{flex:1}
+.tile .t b{display:block;font-size:1.15rem}
+.tile .t span{color:var(--muted);font-size:.95rem}
+.tile .st{font-size:2rem;color:#d9d2c4}
+.tile .st.on{color:var(--star)}
+
+/* Start und Abschluss */
+.hero{text-align:center;padding-top:6vh}
+.demo{display:flex;justify-content:center;margin:28px 0}
+.note{margin-top:40px;font-size:.85rem;color:var(--muted);text-align:center}
+.bigstar{width:160px;height:160px;margin:10px auto}
+
+/* Einstellungen */
+.set{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.set .lbl{flex:1;min-width:200px;font-size:1.1rem}
+.seg{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.seg button{min-height:58px;min-width:110px;padding:0 18px;border:none;background:#fff;font-size:1rem}
+.seg button+button{border-left:2px solid var(--line)}
+.seg button.on{background:var(--pri);color:#fff;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+'use strict';
+
+/* =========================================================
+   INHALTE – alle Sätze sind hier. Format:
+   Satzteile mit | trennen, das Verb mit * markieren.
+   Bei Verbform-Aufgaben steht _ für die Lücke:
+   s = Satz, v = Grundform, p = Person (ich, du, er, wir, ihr, sie),
+   subj = Nummer des Satzteils, der etwas tut (ab 0 gezählt)
+   ========================================================= */
+const LEVELS = [
+  { title:'Kurze Sätze', sub:'Satzglieder ordnen', type:'A', items:[
+    'Der Bus | *kommt | zu spät.',
+    'Mia | *hört | Musik.',
+    'Mein Handy | *ist | kaputt.',
+    'Wir | *spielen | Fussball.',
+    'Der Hund | *bellt | laut.',
+    'Jonas | *trinkt | Wasser.',
+    'Die Pizza | *schmeckt | gut.',
+    'Das Spiel | *beginnt | gleich.'
+  ]},
+  { title:'Längere Sätze', sub:'Satzglieder ordnen', type:'A', items:[
+    'Lea | *kauft | im Laden | Brot.',
+    'Ich | *spiele | am Abend | Gitarre.',
+    'Der Zug | *fährt | heute | nach Bern.',
+    'Wir | *essen | heute | Pizza.',
+    'Tim | *schreibt | seiner Freundin | eine Nachricht.',
+    'Die Katze | *schläft | auf dem Sofa.',
+    'Meine Schwester | *schaut | einen Film.',
+    'Ben | *wartet | auf den Bus.'
+  ]},
+  { title:'Zeit oder Ort vorne', sub:'Satzglieder ordnen', type:'A', items:[
+    'Am Morgen | *trinke | ich | Tee.',
+    'Heute | *regnet | es | sehr stark.',
+    'In der Pause | *isst | Ali | einen Apfel.',
+    'Am Wochenende | *besucht | Sara | ihre Oma.',
+    'Im Sommer | *schwimmen | wir | im See.',
+    'Nach der Schule | *geht | Luca | nach Hause.',
+    'Morgen | *schreiben | wir | einen Test.',
+    'Im Kino | *kaufe | ich | Popcorn.'
+  ]},
+  { title:'Verbformen', sub:'Die richtige Verbform wählen', type:'B', items:[
+    {s:'Ich | _ | Fussball.', v:'spielen', p:'ich'},
+    {s:'Du | _ | Musik.', v:'hören', p:'du'},
+    {s:'Lea | _ | eine Nachricht.', v:'schreiben', p:'er'},
+    {s:'Wir | _ | Kuchen.', v:'backen', p:'wir'},
+    {s:'Ihr | _ | für den Test.', v:'lernen', p:'ihr'},
+    {s:'Meine Eltern | _ | im Garten.', v:'arbeiten', p:'sie'},
+    {s:'Der Lehrer | _ | die Aufgabe.', v:'erklären', p:'er'},
+    {s:'Heute | _ | ich | Hausaufgaben.', v:'machen', p:'ich', subj:2},
+    {s:'Am Abend | _ | Tim | Gitarre.', v:'spielen', p:'er', subj:2},
+    {s:'Du | _ | zu spät.', v:'kommen', p:'du'}
+  ]},
+  { title:'Schwierige Verben', sub:'sein, haben, essen, fahren …', type:'B', items:[
+    {s:'Du | _ | einen Apfel.', v:'essen', p:'du'},
+    {s:'Mia | _ | mit dem Velo.', v:'fahren', p:'er'},
+    {s:'Ich | _ | 14 Jahre alt.', v:'sein', p:'ich'},
+    {s:'Wir | _ | heute keine Zeit.', v:'haben', p:'wir'},
+    {s:'Der Film | _ | sehr spannend.', v:'sein', p:'er'},
+    {s:'Du | _ | ein neues Handy.', v:'haben', p:'du'},
+    {s:'Luca | _ | ein Buch.', v:'lesen', p:'er'},
+    {s:'Heute | _ | du | den Bus.', v:'nehmen', p:'du', subj:2},
+    {s:'Ihr | _ | sehr nett.', v:'sein', p:'ihr'},
+    {s:'Meine Schwester | _ | gut Englisch.', v:'sprechen', p:'er'}
+  ]},
+  { title:'Profi', sub:'Satz bauen und Verb anpassen', type:'C', items:[
+    {s:'Am Samstag | _ | Tim | Fussball.', v:'spielen', p:'er', subj:2},
+    {s:'Ich | _ | mit dem Bus | zur Schule.', v:'fahren', p:'ich'},
+    {s:'Heute | _ | wir | Spaghetti.', v:'essen', p:'wir', subj:2},
+    {s:'Du | _ | morgen | Geburtstag.', v:'haben', p:'du'},
+    {s:'Meine Freundin | _ | jeden Abend | ein Buch.', v:'lesen', p:'er'},
+    {s:'In der Pause | _ | der Pausenplatz | voll.', v:'sein', p:'er', subj:2},
+    {s:'Ihr | _ | im Bus | laute Musik.', v:'hören', p:'ihr'},
+    {s:'Nach dem Training | _ | ich | sehr müde.', v:'sein', p:'ich', subj:2}
+  ]}
+];
+const PER_LEVEL = 6;
+
+/* Verbformen im Präsens: ich, du, er/sie/es, wir, ihr, sie */
+const VERBS = {
+  spielen:['spiele','spielst','spielt','spielen','spielt','spielen'],
+  hören:['höre','hörst','hört','hören','hört','hören'],
+  schreiben:['schreibe','schreibst','schreibt','schreiben','schreibt','schreiben'],
+  backen:['backe','backst','backt','backen','backt','backen'],
+  lernen:['lerne','lernst','lernt','lernen','lernt','lernen'],
+  arbeiten:['arbeite','arbeitest','arbeitet','arbeiten','arbeitet','arbeiten'],
+  erklären:['erkläre','erklärst','erklärt','erklären','erklärt','erklären'],
+  kommen:['komme','kommst','kommt','kommen','kommt','kommen'],
+  machen:['mache','machst','macht','machen','macht','machen'],
+  essen:['esse','isst','isst','essen','esst','essen'],
+  fahren:['fahre','fährst','fährt','fahren','fahrt','fahren'],
+  sein:['bin','bist','ist','sind','seid','sind'],
+  haben:['habe','hast','hat','haben','habt','haben'],
+  lesen:['lese','liest','liest','lesen','lest','lesen'],
+  nehmen:['nehme','nimmst','nimmt','nehmen','nehmt','nehmen'],
+  sprechen:['spreche','sprichst','spricht','sprechen','sprecht','sprechen']
+};
+const SPECIAL = new Set(['essen','fahren','sein','haben','lesen','nehmen','sprechen']);
+const PERS = {ich:0,du:1,er:2,wir:3,ihr:4,sie:5};
+const PLABEL = ['ich','du','er / sie / es','wir','ihr','sie (mehrere)'];
+const ENDING = ['-e','-st','-t','-en','-t','-en'];
+
+/* =========================================================
+   ZUSTAND – nur im Arbeitsspeicher, wird nirgends gespeichert
+   ========================================================= */
+const S = {
+  screen:'start',
+  settings:{ speak:true, slow:true, big:false, sound:true },
+  done:{},            // geschaffte Levels (nur solange die App offen ist)
+  level:0, queue:[], idx:0, task:null
+};
+const app = document.getElementById('app');
+
+/* ---------- Hilfsfunktionen ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const bare = w => w.replace(/[.,!?]/g,'');
+
+/* ---------- Vorlesen (nur Stimmen auf dem Gerät) ---------- */
+let voice = null;
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang) && v.localService !== false);
+  voice = vs.find(v => /de[-_]CH/i.test(v.lang)) || vs.find(v => /de[-_]DE/i.test(v.lang)) || vs[0] || null;
+}
+if('speechSynthesis' in window){
+  pickVoice();
+  speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice);
+}
+function speak(text){
+  if(!S.settings.speak || !('speechSynthesis' in window)) return;
+  if(!voice) pickVoice();
+  if(!voice) return;
+  const u = new SpeechSynthesisUtterance(String(text).replace(/_+/g,' … '));
+  u.voice = voice; u.lang = voice.lang; u.rate = S.settings.slow ? 0.8 : 1;
+  if(speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    setTimeout(() => speechSynthesis.speak(u), 60);
+  } else speechSynthesis.speak(u);
+}
+
+/* ---------- Erfolgston (im Code erzeugt, keine Datei) ---------- */
+let ac = null;
+function initAudio(){
+  try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume(); }catch(e){ ac = null; }
+}
+function chime(){
+  if(!S.settings.sound || !ac) return;
+  const t = ac.currentTime;
+  [523.25, 659.25, 783.99].forEach((f,i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), s = t + i*0.11;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.12, s+0.02); g.gain.exponentialRampToValueAtTime(0.001, s+0.45);
+    o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s+0.5);
+  });
+}
+
+/* ---------- Satz zerlegen ---------- */
+function build(raw){
+  const it = typeof raw === 'string' ? {s:raw} : raw;
+  const gl = it.s.split('|').map(x => x.trim()).map(g => {
+    if(g === '_') return {verb:true, gap:true, words:['_']};
+    const v = g.startsWith('*');
+    return {verb:v, gap:false, words:g.replace(/^\*/,'').split(/\s+/)};
+  });
+  const words = [];
+  gl.forEach((g,gi) => g.words.forEach(w => words.push({id:words.length, text:w, gi, verb:g.verb, gap:w==='_'})));
+  const d = {gl, words, inf:it.v || null, subj:it.subj || 0};
+  if(it.v){
+    const table = VERBS[it.v];
+    d.p = PERS[it.p];
+    d.form = table[d.p];
+    d.table = table;
+    const others = shuffle([...new Set(table)].filter(f => f !== d.form)).slice(0,3);
+    d.choices = shuffle([d.form, ...others]);
+  }
+  return d;
+}
+
+/* Text eines Satzglieds je nach Phase */
+function gtext(T, gi){
+  const g = T.d.gl[gi];
+  if(!g.gap) return g.words.join(' ');
+  if(T.phase === 'order') return T.d.inf;
+  if(T.phase === 'conj') return T.choice || '_';
+  return T.d.form;
+}
+function sentenceText(T){
+  return T.d.gl.map((_,gi) => gtext(T,gi)).join(' ');
+}
+
+/* ---------- Aufgabe starten ---------- */
+function startLevel(i){
+  S.level = i;
+  S.queue = shuffle(LEVELS[i].items).slice(0, PER_LEVEL);
+  S.idx = 0;
+  newTask();
+  S.screen = 'task';
+  render();
+  speak(instruction());
+}
+function newTask(){
+  const L = LEVELS[S.level];
+  const d = build(S.queue[S.idx]);
+  const ids = d.gl.map((_,gi) => gi);
+  let order = shuffle(ids);
+  for(let k=0; k<20 && ids.length>1 && order.join() === ids.join(); k++) order = shuffle(ids);
+  S.task = { type:L.type, d, phase: L.type === 'B' ? 'conj' : 'order', order, placed:[], errors:0, choice:null, fb:null, solved:false };
+}
+
+function instruction(){
+  const T = S.task;
+  if(T.phase === 'order') return T.type === 'C'
+    ? 'Bau den Satz aus den Satzgliedern. Das orange Verb steht noch in der Grundform.'
+    : 'Bau den Satz aus den Satzgliedern. Tippe sie der Reihe nach an.';
+  if(T.phase === 'conj') return 'Welche Form von «' + T.d.inf + '» passt? Tippe darauf und drücke dann Prüfen.';
+  return 'Geschafft! Das Verb steht an 2. Stelle.';
+}
+
+/* ---------- Prüfen ---------- */
+function checkOrder(){
+  const T = S.task, n = T.d.gl.length;
+  const canon = T.d.gl.map((_,gi) => gi);
+  if(T.placed.join() === canon.join()){
+    T.placed = canon;
+    T.errors = 0;
+    if(T.type === 'C'){
+      T.phase = 'conj';
+      T.fb = {kind:'ok', text:'Richtig gebaut! Jetzt passt du das Verb an.'};
+      chime(); render(); speak(T.fb.text);
+    } else finish('Richtig gebaut!');
+    return;
+  }
+  T.errors++;
+  const vIdx = T.d.gl.findIndex(g => g.verb);
+  let msg;
+  if(T.placed[0] !== 0) msg = 'Fast! Der Satz beginnt mit einem grossen Buchstaben. Welches Satzglied passt auf Platz 1?';
+  else if(T.placed[1] !== vIdx) msg = 'Schau auf das orange Verb. Es gehört auf Platz 2.';
+  else if(T.placed[n-1] !== n-1) msg = 'Das Verb steht schon richtig! Das Satzglied mit dem Punkt kommt ans Ende.';
+  else msg = 'Das Verb steht schon richtig! Schau die anderen Satzglieder nochmals an.';
+  if(T.errors >= 2 && T.placed[1] !== vIdx) msg += ' Tipp: Lege zuerst das orange Verb auf Platz 2.';
+  T.fb = {kind:'try', text:msg};
+  render(); speak(msg);
+}
+
+function checkConj(){
+  const T = S.task;
+  if(!T.choice) return;
+  if(T.choice === T.d.form){ finish('Richtig! «' + T.d.form + '» passt.'); return; }
+  T.errors++;
+  const subjWords = T.d.gl[T.d.subj].words.join(' ');
+  let msg = '«' + T.choice + '» passt nicht zu «' + bare(subjWords) + '». Versuch es nochmals.';
+  T.fb = {kind:'try', text:msg};
+  if(T.errors >= 2) T.fb.hint = true;
+  T.choice = null;
+  render(); speak(msg + (T.fb.hint ? ' ' + hintText(T) : ''));
+}
+function hintText(T){
+  const subjWords = bare(T.d.gl[T.d.subj].words.join(' '));
+  const p = T.d.p, isPron = subjWords.toLowerCase() === PLABEL[p].split(' ')[0] && p !== 2;
+  let t = 'Wer tut etwas? → «' + subjWords + '».';
+  if(!isPron) t += ' Das ist wie «' + PLABEL[p] + '».';
+  if(SPECIAL.has(T.d.inf)) t += ' Achtung, «' + T.d.inf + '» ist ein besonderes Verb. Schau in die Tabelle.';
+  else t += ' Bei «' + PLABEL[p] + '» endet das Verb auf ' + ENDING[p] + '.';
+  return t;
+}
+
+function finish(text){
+  const T = S.task;
+  T.phase = 'done'; T.solved = true; T.errors = 0;
+  T.fb = {kind:'ok', text: text + ' Das Verb steht an 2. Stelle.'};
+  chime(); render();
+  speak(sentenceText(T) + ' … ' + T.fb.text);
+}
+
+function solve(){
+  const T = S.task;
+  if(T.phase === 'order'){
+    T.placed = T.d.gl.map((_,gi) => gi);
+    T.errors = 0;
+    if(T.type === 'C'){ T.phase = 'conj'; T.fb = {kind:'info', text:'So heisst der Satz. Jetzt passt du das Verb an.'}; render(); speak(sentenceText(T) + ' … ' + T.fb.text); }
+    else finish('So heisst der Satz.');
+  } else if(T.phase === 'conj'){
+    T.choice = T.d.form;
+    finish('Die richtige Form ist «' + T.d.form + '».');
+  }
+}
+
+function next(){
+  S.idx++;
+  if(S.idx >= S.queue.length){
+    S.done[S.level] = true;
+    S.screen = 'levelDone';
+    chime(); render();
+    speak('Super! Du hast Level ' + (S.level+1) + ' geschafft.');
+    return;
+  }
+  newTask(); render(); speak(instruction());
+}
+
+/* =========================================================
+   ANZEIGE
+   ========================================================= */
+const STAR = (fill) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13.2 27.6 30.3 3.9-22.2 21 5.6 30.1L50 74.1 23.1 88.6l5.6-30.1-22.2-21 30.3-3.9z" fill="${fill}" stroke="#b97c0a" stroke-width="3" stroke-linejoin="round"/></svg>`;
+
+function render(){
+  document.documentElement.classList.toggle('big', S.settings.big);
+  if(S.screen === 'start') app.innerHTML = vStart();
+  else if(S.screen === 'levels') app.innerHTML = vLevels();
+  else if(S.screen === 'settings') app.innerHTML = vSettings();
+  else if(S.screen === 'levelDone') app.innerHTML = vLevelDone();
+  else app.innerHTML = vTask();
+}
+
+function vStart(){
+  return `<div class="hero">
+    <h1>Satzbau</h1>
+    <p class="muted" style="font-size:1.2rem">Das Verb steht an 2. Stelle.</p>
+    <div class="demo"><div class="glieder">
+      ${glBox('1','Ich')}${glBox('2','spiele','v','Verb')}${glBox('3','Fussball.')}
+    </div></div>
+    <div class="row center">
+      <button class="btn pri big" data-a="start">Los geht's →</button>
+    </div>
+    <div class="row center" style="margin-top:16px">
+      <button class="btn" data-a="settings">⚙️ Einstellungen</button>
+    </div>
+    <p class="note">Diese App speichert nichts und sendet nichts ins Internet.</p>
+  </div>`;
+}
+function glBox(num, inner, cls='', lab=''){
+  return `<div class="gl ${cls}"><div class="num">${num}</div><div class="box">${inner}</div><div class="lab">${lab}</div></div>`;
+}
+
+function vLevels(){
+  const tiles = LEVELS.map((L,i) => `
+    <button class="tile" data-a="level" data-v="${i}">
+      <span class="n">${i+1}</span>
+      <span class="t"><b>${esc(L.title)}</b><span>${esc(L.sub)}</span></span>
+      <span class="st ${S.done[i]?'on':''}" aria-label="${S.done[i]?'geschafft':''}">★</span>
+    </button>`).join('');
+  return `<div class="top">
+      <button class="btn" data-a="home">← Start</button>
+      <div class="title"><b>Wähle ein Level</b></div>
+      <button class="btn icon" data-a="say" data-v="Wähle ein Level. Du kannst jedes Level spielen.">🔊</button>
+      <button class="btn icon" data-a="settings" aria-label="Einstellungen">⚙️</button>
+    </div>
+    <div class="grid">${tiles}</div>`;
+}
+
+function vSettings(){
+  const seg = (key, a, b) => `<div class="seg">
+      <button class="${S.settings[key]?'on':''}" data-a="set" data-v="${key}:1">${a}</button>
+      <button class="${!S.settings[key]?'on':''}" data-a="set" data-v="${key}:0">${b}</button></div>`;
+  let vs = '';
+  if(!('speechSynthesis' in window)) vs = 'Dieser Browser kann nicht vorlesen.';
+  else if(!voice) vs = 'Keine deutsche Stimme auf diesem Gerät gefunden. Bitte in den Geräte-Einstellungen eine deutsche Stimme installieren.';
+  else vs = 'Stimme: ' + esc(voice.name);
+  return `<div class="top">
+      <button class="btn" data-a="back">← Zurück</button>
+      <div class="title"><b>Einstellungen</b></div>
+    </div>
+    <div class="set"><div class="lbl">🔊 Vorlesen<br><span class="muted" style="font-size:.85rem">${vs}</span></div>${seg('speak','An','Aus')}</div>
+    <div class="set"><div class="lbl">🐢 Sprechtempo</div>${seg('slow','Langsam','Normal')}</div>
+    <div class="set"><div class="lbl">🔤 Schrift</div>${seg('big','Gross','Normal')}</div>
+    <div class="set"><div class="lbl">🔔 Ton bei richtiger Antwort</div>${seg('sound','An','Aus')}</div>
+    <div class="row center" style="margin-top:20px"><button class="btn" data-a="say" data-v="So klingt die Stimme.">🔊 Stimme testen</button></div>
+    <p class="note">Einstellungen gelten, solange die App offen ist. Es wird nichts gespeichert.</p>`;
+}
+
+function vLevelDone(){
+  const last = S.level === LEVELS.length - 1;
+  return `<div class="hero">
+    <div class="bigstar">${STAR('#f2b632')}</div>
+    <h1>Level ${S.level+1} geschafft!</h1>
+    <p style="font-size:1.2rem">Du hast ${S.queue.length} Sätze gelöst.</p>
+    <div class="row center" style="margin-top:24px">
+      ${last ? '' : `<button class="btn pri big" data-a="level" data-v="${S.level+1}">Nächstes Level →</button>`}
+    </div>
+    <div class="row center" style="margin-top:14px">
+      <button class="btn" data-a="levels">Zur Level-Auswahl</button>
+      <button class="btn" data-a="level" data-v="${S.level}">↺ Nochmals spielen</button>
+    </div>
+  </div>`;
+}
+
+function vTask(){
+  const T = S.task, L = LEVELS[S.level];
+  const dots = S.queue.map((_,i) => `<span class="${i < S.idx || (i===S.idx && T.solved) ? 'on':'off'}">★</span>`).join('');
+  let body = '', controls = '';
+
+  if(T.phase === 'order'){
+    const line = T.d.gl.map((_,i) => {
+      const id = T.placed[i];
+      const inner = id === undefined ? '<span class="empty"></span>' : card(T, id, 'unplace');
+      return `<div class="sl ${i===1?'two':''}"><div class="num">${i+1}</div>${inner}<div class="lab">${i===1?'Verb':''}</div></div>`;
+    }).join('');
+    const pool = T.order.map(id => T.placed.includes(id)
+      ? `<span class="word ghost">${esc(gtext(T,id))}</span>`
+      : card(T, id, 'place')).join('');
+    body = `<p class="label">Dein Satz (Tippe auf ein Satzglied, um es zurückzulegen):</p>
+      <div class="line">${line}</div>
+      <div class="pool">${pool}</div>`;
+    const full = T.placed.length === T.d.gl.length;
+    controls = `<button class="btn" data-a="reset" ${T.placed.length?'':'disabled'}>↺ Neu anfangen</button>
+      <button class="btn" data-a="readSentence" ${T.placed.length?'':'disabled'}>🔊 Satz vorlesen</button>
+      ${T.errors >= 3 ? '<button class="btn" data-a="solve">💡 Lösung zeigen</button>' : ''}
+      <button class="btn pri" data-a="check" ${full?'':'disabled'}>✓ Prüfen</button>`;
+  }
+  else if(T.phase === 'conj'){
+    body = `<div class="glieder">${glieder(T, true)}</div>
+      <div class="choices">${T.d.choices.map(f => `<button class="choice ${T.choice===f?'sel':''}" data-a="choose" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>`;
+    controls = `<button class="btn" data-a="readSentence">🔊 Satz vorlesen</button>
+      ${T.errors >= 3 ? '<button class="btn" data-a="solve">💡 Lösung zeigen</button>' : ''}
+      <button class="btn pri" data-a="checkConj" ${T.choice?'':'disabled'}>✓ Prüfen</button>`;
+  }
+  else { // done
+    body = `<div class="glieder">${glieder(T, false)}</div>`;
+    controls = `<button class="btn" data-a="readSentence">🔊 Nochmals hören</button>
+      <button class="btn pri big" data-a="next">Weiter →</button>`;
+  }
+
+  let fb = '';
+  if(T.fb){
+    let extra = '';
+    if(T.fb.hint && T.phase === 'conj'){
+      extra = `<br><b>${esc(hintText(T))}</b>`;
+      if(SPECIAL.has(T.d.inf)) extra += `<table class="conj">${T.d.table.map((f,i) => `<tr><td>${PLABEL[i]}</td><td>${esc(f)}</td></tr>`).join('')}</table>`;
+    }
+    fb = `<div class="fb ${T.fb.kind}"><div class="fbt">${esc(T.fb.text)}${extra}</div>
+      <button class="btn icon" data-a="say" data-v="${esc(T.fb.text + (T.fb.hint && T.phase==='conj' ? ' ' + hintText(T) : ''))}" aria-label="Vorlesen">🔊</button></div>`;
+  }
+
+  return `<div class="top">
+      <button class="btn" data-a="levels">← Levels</button>
+      <div class="title"><span class="muted">Level ${S.level+1}</span><b>${esc(L.title)}</b></div>
+      <div class="dots" aria-label="Satz ${S.idx+1} von ${S.queue.length}">${dots}</div>
+    </div>
+    <div class="task"><p>${esc(instruction())}</p>
+      <button class="btn icon" data-a="sayTask" aria-label="Aufgabe vorlesen">🔊</button></div>
+    ${body}
+    ${fb}
+    <div class="row end controls">${controls}</div>`;
+}
+
+function card(T, gi, action){
+  const g = T.d.gl[gi];
+  const cls = ['word'];
+  if(g.verb) cls.push('verb');
+  if(g.gap) cls.push('inf');
+  return `<button class="${cls.join(' ')}" data-a="${action}" data-v="${gi}">${esc(gtext(T,gi))}</button>`;
+}
+
+/* Satz in nummerierten Satzteilen */
+function glieder(T, conj){
+  return T.d.gl.map((g,gi) => {
+    const ws = T.d.words.filter(w => w.gi === gi);
+    let inner, cls = '', lab = '';
+    if(g.verb){
+      cls = 'v'; lab = 'Verb';
+      if(conj){
+        const c = T.choice;
+        inner = `<span class="gap ${c?'':'empty'}">${c ? esc(c) : '?'}</span>`;
+        lab = `(${esc(T.d.inf)})`;
+      } else inner = `<span class="u">${esc(gtext(T,gi))}</span>`;
+    } else {
+      inner = esc(ws.map(w => w.text).join(' '));
+      if(conj && T.fb && T.fb.hint && gi === T.d.subj){ cls = 's'; lab = 'Wer?'; }
+    }
+    return glBox(gi+1, inner, cls, lab);
+  }).join('');
+}
+
+/* =========================================================
+   BEDIENUNG
+   ========================================================= */
+let prevScreen = 'start';
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if(!b || b.disabled) return;
+  initAudio();
+  const a = b.dataset.a, v = b.dataset.v;
+  const T = S.task;
+  switch(a){
+    case 'start': S.screen = 'levels'; render(); speak('Hallo! Hier übst du, Sätze zu bauen. Wähle ein Level.'); break;
+    case 'home': S.screen = 'start'; render(); break;
+    case 'levels': S.screen = 'levels'; render(); break;
+    case 'settings': prevScreen = S.screen; S.screen = 'settings'; render(); break;
+    case 'back': S.screen = prevScreen; render(); break;
+    case 'set': { const [k,val] = v.split(':'); S.settings[k] = val === '1'; if(k==='speak' && !S.settings.speak && 'speechSynthesis' in window) speechSynthesis.cancel(); render(); break; }
+    case 'say': speak(v); break;
+    case 'sayTask': speak(instruction()); break;
+    case 'level': startLevel(+v); break;
+    case 'place': T.placed.push(+v); render(); speak(bare(gtext(T, +v))); break;
+    case 'unplace': T.placed = T.placed.filter(id => id !== +v); render(); break;
+    case 'reset': T.placed = []; T.fb = null; render(); break;
+    case 'readSentence':
+      speak(T.phase === 'order' ? T.placed.map(id => gtext(T, id)).join(' ') : sentenceText(T)); break;
+    case 'check': checkOrder(); break;
+    case 'choose': T.choice = v; render(); speak(v); break;
+    case 'checkConj': checkConj(); break;
+    case 'solve': solve(); break;
+    case 'next': next(); break;
+  }
+});
+
+render();
+</script>
+</body>
+</html>
